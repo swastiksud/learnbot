@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: learnsphere
+      POSTGRES_USER: learnsphere
+      POSTGRES_PASSWORD: learnsphere
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U learnsphere -d learnsphere"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  learnbot:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      DATABASE_URL: postgresql://learnsphere:learnsphere@postgres:5432/learnsphere
+    env_file:
+      - ../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ..:/app
+
+volumes:
+  postgres_data:
